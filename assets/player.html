@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>时针回忆手帐</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#222722;color:#eee;font:14px system-ui;display:grid;place-items:center;min-height:100vh}main{width:min(92vw,600px);padding:18px}canvas{width:100%;max-height:83vh;object-fit:contain;display:block}nav{display:flex;gap:12px;align-items:center;margin-top:14px}button{background:#e6ecdf;border:0;border-radius:20px;padding:9px 18px;cursor:pointer}input{flex:1;min-width:30px}small{opacity:.65}</style>
+<main><canvas id="art"></canvas><nav><button id="toggle">暂停</button><input id="seek" aria-label="播放进度" type="range" min="0" step="0.01"><small id="stamp"></small></nav></main>
+<script id="scene" type="application/json">__SCENE__</script>
+<script>
+const S=JSON.parse(document.getElementById('scene').textContent), c=document.getElementById('art'),g=c.getContext('2d');
+c.width=S.width;c.height=S.height;const W=S.width,H=S.height,TAU=Math.PI*2;
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+let photo=[],bg,playing=true,time=0,last=null;const seek=document.getElementById('seek'),toggle=document.getElementById('toggle');seek.max=S.duration;
+const load=src=>new Promise((ok,no)=>{let i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(new Error('素材无法读取'));i.src=src});
+function path(points,width=2,color='#fff'){g.beginPath();points.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.stroke()}
+// Handwritten monoline numerals: stable geometry, no per-frame random jitter.
+const digits={0:[[.5,0],[.15,.1],[0,.6],[.18,1],[.55,.92],[.66,.4],[.5,0]],1:[[.12,.22],[.43,0],[.4,1]],2:[[0,.17],[.22,0],[.6,.08],[.58,.4],[0,1],[.68,.97]],3:[[0,.05],[.57,0],[.29,.45],[.58,.58],[.49,.91],[0,1]],4:[[.45,0],[0,.65],[.7,.62]],5:[[.64,0],[.08,.02],[0,.45],[.5,.45],[.64,.75],[.4,1],[0,.94]],6:[[.6,0],[.18,.2],[0,.64],[.1,.95],[.5,1],[.65,.71],[.5,.5],[.08,.54]],7:[[0,.04],[.65,0],[.19,1]],8:[[.3,.48],[0,.23],[.13,.02],[.5,0],[.66,.24],[.3,.48],[0,.7],[.08,.95],[.5,1],[.65,.75],[.3,.48]],9:[[.57,.48],[.1,.47],[0,.2],[.22,0],[.57,.09],[.61,.52],[.18,1]]};
+function number(v,x,y,size,angle){let s=String(v);g.save();g.translate(x,y);g.rotate(angle);g.translate(-size*(s.length*.85-.18)/2,-size/2);for(const ch of s){path(digits[ch].map(p=>[p[0]*size,p[1]*size]),W*.0032);if(ch==='4')path([[size*.5,size*.3],[size*.48,size]],W*.0032);g.translate(size*.85,0)}g.restore()}
+function cover(im,x,y,w,h,fit='cover',focus=[.5,.5]){const k=fit==='contain'?Math.min(w/im.width,h/im.height):Math.max(w/im.width,h/im.height);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(im,x+(w-im.width*k)*focus[0],y+(h-im.height*k)*focus[1],im.width*k,im.height*k);g.restore()}
+function render(t){t=Math.max(0,Math.min(S.duration,t));g.globalAlpha=1;g.fillStyle=S.palette.background;g.fillRect(0,0,W,H);if(bg)cover(bg,0,0,W,H);
+const fade=ease(t/S.lead)*(1-ease((t-(S.duration-S.fade))/S.fade));const cx=W*.5,cy=H*.49;
+g.save();g.globalAlpha=fade;
+for(let i=0;i<photo.length;i++){const p=S.photos[i],a=(S.startAngle+i*360/photo.length)*Math.PI/180,at=S.lead+i*S.sweep/photo.length,reveal=ease((t-at)/S.reveal);if(!reveal)continue;const pw=W*(p.width|| (photo.length<=3?.25:.19)),ph=pw*(p.aspect||1.3),x=cx+Math.sin(a)*W*.365,y=cy-Math.cos(a)*H*.365;g.save();g.globalAlpha=fade*reveal;g.translate(x,y+(1-reveal)*H*.012);g.rotate((p.tilt||0)*Math.PI/180);g.scale(.95+.05*reveal,.95+.05*reveal);cover(photo[i],-pw/2,-ph/2,pw,ph,p.fit||'cover',p.focus||[.5,.5]);g.restore()}
+let ring=[];for(let j=0;j<=240;j++){let a=j/240*TAU,r=1+.033*Math.sin(3*a+.4)+.018*Math.sin(7*a+1);ring.push([cx+Math.sin(a)*W*.278*r+Math.cos(a)*W*.016,cy-Math.cos(a)*H*.302*r])}path(ring,W*.006);
+for(let j=0;j<12;j++){let a=j/12*TAU;number(j===0?12:j,cx+Math.sin(a)*W*.228,cy-Math.cos(a)*H*.259,W*.054,Math.sin(j*3)*.055)}
+// A small paper-colored hub anchors the short, hollow leaf-shaped hand.
+g.fillStyle=S.palette.accent;g.beginPath();g.roundRect(cx-W*.039,cy-W*.039,W*.078,W*.078,W*.014);g.fill();
+let a=(S.startAngle+360*clamp((t-S.lead)/S.sweep))*Math.PI/180;g.save();g.translate(cx,cy);g.rotate(a);path([[0,W*.009],[-W*.014,-W*.016],[-W*.009,-W*.064],[0,-W*.103],[W*.012,-W*.068],[W*.018,-W*.025],[0,W*.009]],W*.004);g.restore();
+// Sparse upper-left decorative stitch, optional and secondary.
+if(S.decoration){path([[W*.075,H*.075],[W*.105,H*.065],[W*.09,H*.09],[W*.075,H*.075]],W*.0025,S.palette.accent);path([[W*.09,H*.09],[W*.082,H*.105]],W*.0025,S.palette.accent)}
+g.fillStyle='#fff';g.font=`500 ${W*.031}px ${S.font||'cursive'}`;g.textAlign='left';if(S.title)g.fillText(S.title,W*.055,H*.90,W*.82);g.font=`${W*.022}px ${S.font||'cursive'}`;if(S.subtitle)g.fillText(S.subtitle,W*.055,H*.937,W*.82);g.restore();
+seek.value=t;document.getElementById('stamp').textContent=t.toFixed(1)+' / '+S.duration.toFixed(1)+'s';}
+window.renderFrame=t=>{render(t);return c.toDataURL('image/png')};
+window.ready=Promise.all([Promise.all(S.photos.map(p=>load(p.src))),S.background?load(S.background):Promise.resolve(null),document.fonts.ready]).then(([p,b])=>{photo=p;bg=b;render(0)});
+function tick(now){if(last!==null&&playing)time=(time+(now-last)/1000)%S.duration;last=now;render(time);requestAnimationFrame(tick)}
+toggle.onclick=()=>{playing=!playing;toggle.textContent=playing?'暂停':'播放'};seek.oninput=()=>{time=+seek.value;playing=false;toggle.textContent='播放';render(time)};window.pause=()=>{playing=false};window.ready.then(()=>requestAnimationFrame(tick));
+</script></html>
