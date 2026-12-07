@@ -1,0 +1,4 @@
+interface:
+  display_name: "时针回忆手帐"
+  short_description: "将1–9张照片串成白色手绘时钟动画，AI配色纸底与代码旋转成片"
+  default_prompt: "使用 $clock-hand-diary，根据我上传的1–9张照片生成配色统一、时针顺时针旋转、照片沿圆周逐张出现的动态手帐。"
