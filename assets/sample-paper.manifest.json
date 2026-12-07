@@ -1,0 +1,7 @@
+{
+  "role": "sample_background_only",
+  "generator": "image_gen built-in",
+  "prompt": "Create a blank full-bleed portrait 3:4 scrapbook paper background, muted warm sage grey green (#7e897a) handmade cellulose paper, very subtle natural irregular fibers and tiny sparse flecks, soft even matte ambient illumination, visually quiet uniformly medium-tone center so white hand-drawn clock lines remain visible. Sophisticated tactile diary paper rather than grunge. Absolutely no text, no letters, no numbers, no clock, no photographs, no frames, no objects, no borders. This is a reusable background asset only.",
+  "output": "sample-paper.png",
+  "used_in_scene": "technical sample only; generate a new background for user photos"
+}
